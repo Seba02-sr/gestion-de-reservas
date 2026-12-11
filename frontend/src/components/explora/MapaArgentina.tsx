@@ -1,53 +1,53 @@
 /* eslint-disable @typescript-eslint/no-explicit-any -- amCharts se importa dinámicamente y sus objetos de mapa no se tipan acá */
-// src/components/explora/MapaArgentina.tsx
-"use client";
-
 import { useEffect, useRef } from "react";
-import { MAP_COLORS, MAP_THRESHOLDS } from "./mapColors";
+import type { ResumenProvincia } from "../../util/provincias";
+import { formatCurrencyARS } from "../../util/format";
+import { colorPara, umbrales as calcularUmbrales } from "./mapColors";
 
 interface MapaArgentinaProps {
-  onProvinciaSelect: (provincia: string) => void;
+  /** Provincias con hoteles (null mientras carga o si falló la consulta: todo en gris). */
+  resumen: ResumenProvincia[] | null;
+  /** Recibe el código ISO de la provincia (p. ej. `AR-X`). Solo se llama para provincias con hoteles. */
+  onProvinciaSelect: (id: string) => void;
 }
 
-export default function MapaArgentina({ onProvinciaSelect }: MapaArgentinaProps) {
-  const chartRef = useRef<HTMLDivElement>(null);
-  const rootRef = useRef<any>(null);
+function textoTooltip(nombre: string, r: ResumenProvincia | undefined): string {
+  if (!r) return `${nombre}\nSin hoteles disponibles`;
+  const hoteles = `${r.hoteles} ${r.hoteles === 1 ? "hotel" : "hoteles"}`;
+  const precio = r.precioDesde !== undefined ? ` · desde ${formatCurrencyARS(r.precioDesde)}` : "";
+  return `${nombre}\n${hoteles}${precio}\nClic para ver sus habitaciones`;
+}
 
-  // refs para evitar recrear el mapa y para la selección
+export default function MapaArgentina({ resumen, onProvinciaSelect }: MapaArgentinaProps) {
+  const chartRef = useRef<HTMLDivElement>(null);
   const onSelectRef = useRef(onProvinciaSelect);
-  const selectedNameRef = useRef<string | null>(null);
-  useEffect(() => { onSelectRef.current = onProvinciaSelect; }, [onProvinciaSelect]);
+  const resumenRef = useRef(resumen);
+  /** Vuelve a pintar las provincias con `resumenRef` (null hasta que el mapa termina de cargar). */
+  const pintarRef = useRef<(() => void) | null>(null);
 
   useEffect(() => {
+    onSelectRef.current = onProvinciaSelect;
+  }, [onProvinciaSelect]);
+
+  // Los datos llegan después que el mapa (o cambian): se repinta sin recrearlo.
+  useEffect(() => {
+    resumenRef.current = resumen;
+    pintarRef.current?.();
+  }, [resumen]);
+
+  useEffect(() => {
+    let root: any = null;
+    let cancelado = false;
+
     const load = async () => {
       try {
         const am5 = await import("@amcharts/amcharts5");
         const am5map = await import("@amcharts/amcharts5/map");
         const geo = await import("@amcharts/amcharts5-geodata/argentinaHigh");
         const Animated = await import("@amcharts/amcharts5/themes/Animated");
+        if (cancelado || !chartRef.current) return;
 
-        if (!chartRef.current) return;
-        rootRef.current?.dispose();
-        selectedNameRef.current = null;
-
-        // Datos ficticios (luego van a venir de la API)
-        const counts: Record<string, number> = {
-          "Buenos Aires": 230, "Ciudad de Buenos Aires": 190, "Catamarca": 18, "Chaco": 45, "Chubut": 33,
-          "Córdoba": 120, "Corrientes": 52, "Entre Ríos": 67, "Formosa": 8, "Jujuy": 21, "La Pampa": 12,
-          "La Rioja": 9, "Mendoza": 140, "Misiones": 58, "Neuquén": 36, "Río Negro": 74, "Salta": 65,
-          "San Juan": 22, "San Luis": 17, "Santa Cruz": 14, "Santa Fe": 132, "Santiago del Estero": 26,
-          "Tierra del Fuego": 11, "Tucumán": 88,
-        };
-
-        const colorFor = (n?: number) => {
-          if (!n || n <= 0) return MAP_COLORS.off;
-          if (n <= MAP_THRESHOLDS.lowMax) return MAP_COLORS.low;
-          if (n <= MAP_THRESHOLDS.midMax) return MAP_COLORS.mid;
-          return MAP_COLORS.high;
-        };
-
-        const root = am5.Root.new(chartRef.current);
-        rootRef.current = root;
+        root = am5.Root.new(chartRef.current);
         root.setThemes([Animated.default.new(root)]);
 
         const chart = root.container.children.push(
@@ -60,95 +60,31 @@ export default function MapaArgentina({ onProvinciaSelect }: MapaArgentinaProps)
           })
         );
 
-        // Serie base (rellenos por rango)
-        const baseSeries = chart.series.push(
-          am5map.MapPolygonSeries.new(root, { geoJSON: geo.default ?? geo })
-        );
-        baseSeries.mapPolygons.template.setAll({
-          stroke: am5.color("#ffffff"),
-          strokeWidth: 1,
-          tooltipText: "{name}",
-          interactive: true,
-          cursorOverStyle: "pointer",
-        });
+        const series = chart.series.push(am5map.MapPolygonSeries.new(root, { geoJSON: geo.default }));
+        series.mapPolygons.template.setAll({ stroke: am5.color("#ffffff"), strokeWidth: 1 });
+        series.mapPolygons.template.states.create("hover", { fillOpacity: 0.8 });
 
-        // Serie highlight (solo borde del seleccionado, arriba de la base)
-        const highlightSeries = chart.series.push(
-          am5map.MapPolygonSeries.new(root, { geoJSON: geo.default ?? geo })
-        );
-
-        const PRIMARY_STROKE =
-          getComputedStyle(document.documentElement).getPropertyValue("--map-stroke-selected").trim() || "#0F172A";
-          console.log("PRIMARY_STROKE:", PRIMARY_STROKE);
-        highlightSeries.mapPolygons.template.setAll({
-          fillOpacity: 0,
-          stroke: am5.color(PRIMARY_STROKE), // gris intermedio (≃ $rarn-color-gray-border-strong)
-          strokeWidth: 2,
-          interactive: false,
-          cursorOverStyle: "default",
-          visible: false, // por default oculto
-        });
-        // aseguramos que quede por encima de la base
-        // highlightSeries.set("zIndex", 10); // Removed: not a valid property
-        highlightSeries.toFront?.(); // Use toFront to bring highlightSeries above baseSeries
-
-        // Pintar base por rangos y ocultar todos los highlight
-        baseSeries.events.on("datavalidated", () => {
-          baseSeries.mapPolygons.each((poly: any) => {
-            const name: string = poly.dataItem?.dataContext?.name ?? "";
-            const n = counts[name] ?? 0;
+        const pintar = () => {
+          const lista = resumenRef.current ?? [];
+          const porId = new Map(lista.map((r) => [r.id, r]));
+          const u = calcularUmbrales(Math.max(0, ...lista.map((r) => r.hoteles)));
+          series.mapPolygons.each((poly: any) => {
+            const ctx = poly.dataItem?.dataContext ?? {};
+            const r = porId.get(ctx.id);
+            const nombre = r?.nombre ?? ctx.name ?? "";
             poly.setAll({
-              fill: am5.color(colorFor(n)),
-              tooltipText: `${name}\nHoteles: ${n > 0 ? n : "sin disponibilidad"}`,
+              fill: am5.color(colorPara(r?.hoteles ?? 0, u)),
+              tooltipText: textoTooltip(nombre, r),
+              cursorOverStyle: r ? "pointer" : "default",
             });
           });
-        });
-        highlightSeries.events.on("datavalidated", () => {
-          highlightSeries.mapPolygons.each((p: any) => p.set("visible", false));
-        });
-
-        // Hover suave
-        baseSeries.mapPolygons.template.states.create("hover", { fillOpacity: 0.9 });
-
-        // Helpers
-        const findHighlightByName = (name: string) => {
-          let found: any = null;
-          highlightSeries.mapPolygons.each((p: any) => {
-            const n = p.dataItem?.dataContext?.name ?? "";
-            if (n === name) { found = p; }
-          });
-          return found;
         };
+        series.events.on("datavalidated", pintar);
+        pintarRef.current = pintar;
 
-        const selectByName = (name: string) => {
-          // toggle: si ya estaba seleccionado → deselecciona
-          if (selectedNameRef.current === name) {
-            const prev = findHighlightByName(name);
-            prev?.setAll({ visible: false, zIndex: 0 });
-            selectedNameRef.current = null;
-            return;
-          }
-
-          // apaga el anterior (si existe)
-          if (selectedNameRef.current) {
-            const prev = findHighlightByName(selectedNameRef.current);
-            prev?.setAll({ visible: false, zIndex: 0 });
-          }
-
-          // muestra el nuevo
-          const hi = findHighlightByName(name);
-          hi?.setAll({ visible: true, zIndex: 20 });
-          hi?.toFront?.();
-
-          selectedNameRef.current = name;
-        };
-
-        // Click → seleccionar
-        baseSeries.mapPolygons.template.events.on("click", (ev: any) => {
-          const name: string = ev.target?.dataItem?.dataContext?.name ?? "";
-          if (!name) return;
-          selectByName(name);
-          onSelectRef.current?.(name);
+        series.mapPolygons.template.events.on("click", (ev: any) => {
+          const id: string | undefined = ev.target?.dataItem?.dataContext?.id;
+          if (id && resumenRef.current?.some((r) => r.id === id)) onSelectRef.current(id);
         });
       } catch (e) {
         console.error("MapaArgentina error:", e);
@@ -156,9 +92,12 @@ export default function MapaArgentina({ onProvinciaSelect }: MapaArgentinaProps)
     };
 
     load();
-    return () => { rootRef.current?.dispose(); rootRef.current = null; };
-    // deps vacías: no se re-crea al click → sin titileo
+    return () => {
+      cancelado = true;
+      pintarRef.current = null;
+      root?.dispose();
+    };
   }, []);
 
-  return <div ref={chartRef} className="mapa-ar" />;
+  return <div ref={chartRef} className="mapa-ar" aria-hidden="true" />;
 }
