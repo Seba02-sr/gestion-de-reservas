@@ -76,3 +76,22 @@
 .rarn-modal__actions { @apply flex justify-end gap-2; }
 
 .rarn-empty { @apply text-center py-12; color: $rarn-color-gray-text-secondary; }
+
+/* ===== Paginación ===== */
+.rarn-paginacion {
+  @apply flex flex-wrap items-center justify-center gap-2 mt-8;
+  &__paginas { @apply flex items-center gap-1 list-none m-0 p-0; }
+  &__elipsis { @apply px-1 text-sm; color: $rarn-color-gray-text-muted; }
+  &__btn {
+    @apply inline-flex items-center justify-center gap-1 rounded-full text-sm font-medium transition-colors;
+    min-width: 2.25rem;
+    height: 2.25rem;
+    padding-inline: 0.5rem;
+    color: $rarn-color-text-primary;
+    &:hover:not(:disabled):not(.is-actual) { background: $rarn-color-gray-hover; }
+    &:disabled { opacity: 0.4; cursor: not-allowed; }
+    &:focus-visible { outline: 2px solid $rarn-color-focus-ring; outline-offset: 2px; }
+    &.is-actual { background: $rarn-color-primary; color: $rarn-color-text-inverse; }
+    &--flecha { padding-inline: 0.75rem; border: 1px solid $rarn-color-gray-border; }
+  }
+}
