@@ -18,6 +18,9 @@ $rarn-font-family: 'Montserrat', Regular;
 // -----------------------------------------------------------------------------
 // Identidad cromática (retorno a estilo anterior, azul petróleo sobrio)
 $rarn-color-primary:   #0F172A !default; // Azul petróleo (brand principal)
+
+// Alto del header (sticky). El hero de la home se mete debajo con un margen negativo igual.
+$rarn-header-h: 76px !default;
 $rarn-color-secondary: #475569 !default; // Slate-600
 $rarn-color-accent:     $rarn-color-primary !default; // Color base
 $rarn-color-accent-600: #1E293B !default; // Hover coherente
