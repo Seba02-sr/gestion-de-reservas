@@ -67,13 +67,21 @@ class DemoDataInitializerTest {
   }
 
   @Test
-  void elCatalogoCubreSeisCiudadesConVariedadDeCategoriasYTipos() {
-    assertEquals(6, DemoCatalogo.HOTELES.size());
+  void elCatalogoCubreVariasProvinciasConVariedadDeCategoriasYTipos() {
+    int hoteles = DemoCatalogo.HOTELES.size();
+    assertTrue(hoteles >= 30, "el mapa de la home necesita hoteles en varias provincias");
     long categorias = DemoCatalogo.HOTELES.stream().map(HotelDemo::categoria).distinct().count();
     assertTrue(categorias >= 3);
     long cuits =
         DemoCatalogo.HOTELES.stream().map(h -> Cuit.completar(h.cuitBase())).distinct().count();
-    assertEquals(6, cuits);
+    assertEquals(hoteles, cuits);
+    // sin números de habitación repetidos dentro de un hotel (UNIQUE id_hotel, numero)
+    DemoCatalogo.HOTELES.forEach(
+        h ->
+            assertEquals(
+                h.habitaciones().size(),
+                h.habitaciones().stream().map(DemoCatalogo.Hab::numero).distinct().count(),
+                "números repetidos en " + h.nombre()));
     // todos los tipos usados tienen tarifa
     DemoCatalogo.HOTELES.forEach(
         h ->
@@ -92,8 +100,8 @@ class DemoDataInitializerTest {
 
     verify(tarifaService, times(DemoCatalogo.TARIFAS_POR_TIPO.size()))
         .crear(any(TarifaRequest.class));
-    verify(hotelService, times(6)).crearHotel(any(HotelRequest.class));
-    verify(hotelService, times(6)).agregarAmenities(eq(1), any());
+    verify(hotelService, times(DemoCatalogo.HOTELES.size())).crearHotel(any(HotelRequest.class));
+    verify(hotelService, times(DemoCatalogo.HOTELES.size())).agregarAmenities(eq(1), any());
     verify(habitacionService, times(totalHabitaciones())).crear(any(HabitacionRequest.class));
   }
 
@@ -136,7 +144,7 @@ class DemoDataInitializerTest {
 
     initializer.run(null);
 
-    verify(hotelService, times(6)).crearHotel(any());
+    verify(hotelService, times(DemoCatalogo.HOTELES.size())).crearHotel(any());
     ArgumentCaptor<HabitacionRequest> hab = ArgumentCaptor.forClass(HabitacionRequest.class);
     verify(habitacionService, org.mockito.Mockito.atLeastOnce()).crear(hab.capture());
     assertTrue(hab.getAllValues().stream().allMatch(h -> h.idHotel() == 2));
