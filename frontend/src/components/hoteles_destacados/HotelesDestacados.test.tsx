@@ -11,8 +11,8 @@ vi.mock("../../api/habitaciones", () => ({ buscarHabitaciones: vi.fn() }))
 import { listarHotelesAbiertos } from "../../api/hoteles"
 import { buscarHabitaciones } from "../../api/habitaciones"
 
-const hotel = (id: number, nombre: string): HotelResponse => ({
-  id, nombre, domicilio: `Calle ${id}`, latitud: 0, longitud: 0, categoria: 4, cerrado: false,
+const hotel = (id: number, nombre: string, categoria = 4): HotelResponse => ({
+  id, nombre, domicilio: `Calle ${id}`, latitud: 0, longitud: 0, categoria, cerrado: false,
 })
 const hab = (id: number, hotelId: number, precio: number | null): HabitacionResponse => ({
   habitacionId: id, numero: id, piso: 1, disponible: true, capacidad: 2, precioNoche: precio, amenities: [],
@@ -37,8 +37,25 @@ describe("Hoteles destacados (datos reales)", () => {
     expect(screen.getByText(/15\.000/)).toBeInTheDocument() // mínimo, no 20.000
     expect(screen.getByText("Consultá disponibilidad")).toBeInTheDocument() // hotel 5 sin habitaciones
 
-    await user.click(screen.getAllByRole("button", { name: "Ver detalles" })[0])
+    await user.click(screen.getAllByRole("button", { name: "Ver habitaciones" })[0])
     expect(screen.getByTestId("location")).toHaveTextContent("/buscar?hotelId=4")
+  })
+
+  it("destaca los de más estrellas (hasta 6)", async () => {
+    vi.mocked(listarHotelesAbiertos).mockResolvedValue([
+      hotel(1, "Dos estrellas", 2),
+      hotel(2, "Cinco A", 5),
+      hotel(3, "Cuatro", 4),
+      hotel(4, "Cinco B", 5),
+      hotel(5, "Tres A", 3),
+      hotel(6, "Tres B", 3),
+      hotel(7, "Uno", 1),
+    ])
+    vi.mocked(buscarHabitaciones).mockResolvedValue([])
+    renderConApp(<HotelesDestacados />)
+    await screen.findByRole("heading", { name: "Cinco A" })
+    const titulos = screen.getAllByRole("heading", { level: 3 }).map((h) => h.textContent)
+    expect(titulos).toEqual(["Cinco A", "Cinco B", "Cuatro", "Tres A", "Tres B", "Dos estrellas"])
   })
 
   it("si falla la consulta de precios igual muestra los hoteles", async () => {

@@ -16,8 +16,31 @@ export const MAP_COLORS = {
   off:  readVar("--map-fill-off",  "#CBD5E1"),  // Slate-300
 } as const;
 
-// Rangos (editás solo estos dos números cuando tengas datos reales)
-export const MAP_THRESHOLDS = {
-  lowMax: 50,
-  midMax: 150,
-} as const;
+export interface Umbrales {
+  lowMax: number;
+  midMax: number;
+}
+
+/** Tercios de la provincia con más hoteles, así la escala sirve con 6 hoteles o con 600. */
+export function umbrales(max: number): Umbrales {
+  const lowMax = Math.max(1, Math.round(max / 3));
+  const midMax = Math.max(lowMax + 1, Math.round((2 * max) / 3));
+  return { lowMax, midMax };
+}
+
+export function colorPara(hoteles: number, u: Umbrales): string {
+  if (hoteles <= 0) return MAP_COLORS.off;
+  if (hoteles <= u.lowMax) return MAP_COLORS.low;
+  if (hoteles <= u.midMax) return MAP_COLORS.mid;
+  return MAP_COLORS.high;
+}
+
+/** Rangos de la leyenda: "1", "2–3", "4+". */
+export function rangosLeyenda(u: Umbrales): { color: string; texto: string }[] {
+  const rango = (a: number, b: number) => (a === b ? `${a}` : `${a}–${b}`);
+  return [
+    { color: MAP_COLORS.low, texto: rango(1, u.lowMax) },
+    { color: MAP_COLORS.mid, texto: rango(u.lowMax + 1, u.midMax) },
+    { color: MAP_COLORS.high, texto: `${u.midMax + 1}+` },
+  ];
+}

@@ -7,7 +7,7 @@ import { mensajeAmigable } from "../api/client"
 import Alert from "../components/ui/Alert"
 import Button from "../components/ui/Button"
 import Card from "../components/ui/Card"
-import { Field, Input } from "../components/ui/Field"
+import DateRangePicker from "../components/ui/DateRangePicker"
 import { useAuth } from "../context/auth"
 import { useAsync } from "../hooks/useAsync"
 import { etiquetaAmenity } from "../util/amenities"
@@ -114,12 +114,16 @@ const DetalleHabitacion: React.FC = () => {
                 {h.precioNoche != null && <span className="text-sm font-normal"> por noche</span>}
               </p>
 
-              <Field label="Check-in" htmlFor="d-checkin">
-                <Input id="d-checkin" type="date" min={today} value={checkIn} onChange={(e) => setCheckIn(e.target.value)} />
-              </Field>
-              <Field label="Check-out" htmlFor="d-checkout">
-                <Input id="d-checkout" type="date" min={checkIn || today} value={checkOut} onChange={(e) => setCheckOut(e.target.value)} />
-              </Field>
+              <DateRangePicker
+                variante="compacto"
+                checkIn={checkIn}
+                checkOut={checkOut}
+                min={today}
+                onChange={(ci, co) => {
+                  setCheckIn(ci)
+                  setCheckOut(co)
+                }}
+              />
               {errorFechas && <p className="rarn-form-error">{errorFechas}</p>}
               {excedeCapacidad && (
                 <Alert kind="info">Buscaste para {huespedes} huéspedes y esta habitación admite hasta {h.capacidad}.</Alert>

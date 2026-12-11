@@ -1,13 +1,132 @@
-@use "../base/layout" as layout;
+@use "../base/variables" as *;
+@use "../base/mixins" as *;
+
+// Header con tres estados:
+//  - normal: barra blanca de ancho completo (páginas sin hero);
+//  - sobre el hero (home, arriba de todo): transparente y con texto blanco, se funde con la foto;
+//  - flotante (al scrollear): píldora blanca translúcida, separada lo mismo del top y de los costados.
+// Al cambiar de estado solo cambia el "marco" (separación, bordes, fondo, sombra): el alto de la barra,
+// el logo y los textos quedan idénticos. El <header> mide siempre lo mismo (la píldora sobresale hacia
+// abajo los 12 px de la separación, sin empujar el contenido de la página).
+$header-separacion: 0.75rem; // 12px arriba y a los costados
+$header-ease: cubic-bezier(0.22, 1, 0.36, 1);
+$header-dur: 0.4s;
 
 .header {
-  @apply sticky top-0 z-40 bg-white/80 backdrop-blur border-b border-slate-200;
-  &__container { @include layout.container(80rem); }
-  &__content { @apply flex items-center justify-between h-16 gap-4; }
-  &__logo img { @apply h-8 w-auto; }
-  &__nav a { @apply text-slate-700 hover:text-slate-900 px-3 py-2 rounded-md; }
-  &__nav a.active { @apply bg-slate-100 text-slate-900; }
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  height: $rarn-header-h;
+  padding: 0;
+  transition: padding $header-dur $header-ease;
+
+  // La barra (lo que se ve)
+  &__container {
+    background: rgba(255, 255, 255, 1);
+    border-radius: 0;
+    box-shadow: 0 1px 0 $rarn-color-gray-border;
+    transition:
+      border-radius $header-dur $header-ease,
+      box-shadow $header-dur $header-ease,
+      background-color $header-dur $header-ease,
+      backdrop-filter $header-dur $header-ease;
+  }
+
+  &__content {
+    @apply flex items-center justify-between gap-4;
+    max-width: 80rem;
+    margin-inline: auto;
+    height: $rarn-header-h;
+    padding-inline: 1rem;
+
+    @include respond-from("tablet") { padding-inline: 2rem; }
+    @include respond-from("laptop") { padding-inline: 2.5rem; }
+  }
+
+  &__logo a { display: block; }
+  &__logo img {
+    display: block;
+    height: 48px;
+    width: auto;
+    transition: filter $header-dur $header-ease;
+  }
+
+  &__nav { @apply flex items-center gap-1; }
+  &__nav a {
+    @apply px-3 py-2;
+    font-size: 0.9375rem;
+    font-weight: 500;
+    color: #334155; // slate-700
+    transition: color 0.25s ease, box-shadow 0.25s ease;
+
+    &:hover { color: $rarn-color-text-primary; }
+    &.active {
+      color: $rarn-color-text-primary;
+      font-weight: 600;
+      box-shadow: inset 0 -2px 0 currentColor;
+    }
+  }
+
   &__actions { @apply flex items-center gap-2; }
-  &__register-btn { @apply rarn-btn rarn-btn--ghost; }
-  &__auth-btn { @apply rarn-btn rarn-btn--primary; }
+  &__register-btn,
+  &__auth-btn {
+    @apply rarn-btn rounded-full;
+    font-size: 0.875rem;
+    transition: background-color 0.25s ease, color 0.25s ease, border-color 0.25s ease;
+  }
+  &__register-btn {
+    @apply rarn-btn--ghost;
+    border: 1px solid $rarn-color-gray-border-strong;
+    color: $rarn-color-text-primary;
+  }
+  &__auth-btn { @apply rarn-btn--primary; }
+
+  // Arriba de todo en la home: transparente sobre la foto del hero
+  &--sobre-hero {
+    // El logo tiene fondo negro: invertido queda una caja blanca y el lema en blanco, legible sobre la foto
+    .header__logo img { filter: invert(1); }
+    // Vidrio esmerilado: la foto se ve detrás, desenfocada y algo oscurecida para que el texto se lea
+    .header__container {
+      background: rgba(15, 23, 42, 0.22);
+      backdrop-filter: blur(14px) saturate(1.3);
+      -webkit-backdrop-filter: blur(14px) saturate(1.3);
+      box-shadow: 0 1px 0 rgba(255, 255, 255, 0.16);
+    }
+    .header__nav a { color: rgba(255, 255, 255, 0.85); }
+    .header__nav a:hover,
+    .header__nav a.active { color: #fff; }
+    .header__register-btn {
+      background: rgba(255, 255, 255, 0.08);
+      border-color: rgba(255, 255, 255, 0.55);
+      color: #fff;
+      &:hover { background: rgba(255, 255, 255, 0.18); }
+    }
+    .header__auth-btn {
+      background: #fff;
+      color: $rarn-color-text-primary;
+      &:hover { background: $rarn-color-gray-hover; }
+    }
+  }
+
+  // Al scrollear: píldora flotante
+  &--flotante {
+    padding: $header-separacion $header-separacion 0;
+
+    .header__container {
+      background: rgba(255, 255, 255, 0.86);
+      backdrop-filter: blur(12px) saturate(1.4);
+      -webkit-backdrop-filter: blur(12px) saturate(1.4);
+      border-radius: $rarn-header-h * 0.5; // mitad del alto = extremos totalmente redondos
+      box-shadow:
+        0 0 0 1px rgba(226, 232, 240, 0.9),
+        0 12px 32px -12px rgba(15, 23, 42, 0.3);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    &,
+    &__container,
+    &__content,
+    &__logo img { transition: none; }
+  }
 }

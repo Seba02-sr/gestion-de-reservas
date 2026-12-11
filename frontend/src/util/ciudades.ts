@@ -15,3 +15,13 @@ export const CIUDADES: Ciudad[] = [
 ]
 
 export const RADIO_DEFAULT_KM = 30
+
+/**
+ * Ciudad de un hotel a partir de su domicilio ("Av. Colón 400, Córdoba" -> "Córdoba"). El backend no
+ * guarda la ciudad aparte: se toma el último tramo después de la última coma (undefined si no hay).
+ */
+export function ciudadDeDomicilio(domicilio: string): string | undefined {
+  const i = domicilio.lastIndexOf(",")
+  const ciudad = i >= 0 ? domicilio.slice(i + 1).trim() : ""
+  return ciudad || undefined
+}

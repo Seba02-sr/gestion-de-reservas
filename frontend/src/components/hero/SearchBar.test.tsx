@@ -1,19 +1,32 @@
-import { describe, expect, it } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { screen } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import SearchBar from "./SearchBar"
 import { renderConApp } from "../../test/render"
 
+const dia = (n: number) => screen.getByRole("button", { name: new RegExp(`\\b${n} de diciembre de 2099`) })
+
 describe("SearchBar", () => {
+  // "Hoy" fijo (5/12/2099): el calendario abre en diciembre de 2099
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date"] })
+    vi.setSystemTime(new Date(2099, 11, 5, 12))
+  })
+  afterEach(() => vi.useRealTimers())
+
   it("navega a /buscar con ciudad (lat/lng/radio), fechas y huéspedes", async () => {
     const user = userEvent.setup()
     renderConApp(<SearchBar />)
 
     await user.selectOptions(screen.getByLabelText("Destino"), "santa-fe")
-    await user.type(screen.getByLabelText("Check-in"), "2099-12-10")
-    await user.type(screen.getByLabelText("Check-out"), "2099-12-15")
+    await user.click(screen.getByLabelText("Check-in"))
+    await user.click(dia(10))
+    await user.click(dia(15))
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
+    expect(screen.getByLabelText("Check-in")).toHaveTextContent(/10 dic/)
+    expect(screen.getByLabelText("Check-out")).toHaveTextContent(/15 dic/)
     await user.selectOptions(screen.getByLabelText("Huéspedes"), "2")
-    await user.click(screen.getByRole("button", { name: /buscar hoteles/i }))
+    await user.click(screen.getByRole("button", { name: /^buscar$/i }))
 
     const url = new URL("http://x" + screen.getByTestId("location").textContent)
     expect(url.pathname).toBe("/buscar")
@@ -25,10 +38,10 @@ describe("SearchBar", () => {
     expect(url.searchParams.get("cantidadHuespedes")).toBe("2")
   })
 
-  it("'Cualquier lugar' y sin fechas: no envía ubicación ni fechas", async () => {
+  it("sin destino ni fechas: no envía ubicación ni fechas", async () => {
     const user = userEvent.setup()
     renderConApp(<SearchBar />)
-    await user.click(screen.getByRole("button", { name: /buscar hoteles/i }))
+    await user.click(screen.getByRole("button", { name: /^buscar$/i }))
     const url = new URL("http://x" + screen.getByTestId("location").textContent)
     expect(url.pathname).toBe("/buscar")
     expect(url.searchParams.has("lat")).toBe(false)
@@ -38,9 +51,32 @@ describe("SearchBar", () => {
   it("no deja buscar con una sola fecha", async () => {
     const user = userEvent.setup()
     renderConApp(<SearchBar />)
-    await user.type(screen.getByLabelText("Check-in"), "2099-12-10")
+    await user.click(screen.getByLabelText("Check-in"))
+    await user.click(dia(10))
+    expect(screen.queryByText(/indicá también el check-out/i)).not.toBeInTheDocument() // todavía eligiendo
+    await user.keyboard("{Escape}")
     expect(screen.getByText(/indicá también el check-out/i)).toBeInTheDocument()
-    expect(screen.getByRole("button", { name: /buscar hoteles/i })).toBeDisabled()
+    expect(screen.getByRole("button", { name: /^buscar$/i })).toBeDisabled()
+  })
+
+  it("el calendario no deja elegir días pasados y un día anterior a la llegada la reemplaza", async () => {
+    const user = userEvent.setup()
+    renderConApp(<SearchBar />)
+    await user.click(screen.getByLabelText("Check-out")) // sin llegada, empieza por el check-in
+    expect(screen.getByRole("dialog", { name: /check-in/i })).toBeInTheDocument()
+    await user.click(dia(12))
+    expect(screen.getByRole("dialog", { name: /check-out/i })).toBeInTheDocument()
+    await user.click(dia(8)) // anterior a la llegada: pasa a ser la nueva llegada
+    await user.click(dia(11))
+    expect(screen.getByLabelText("Check-in")).toHaveTextContent(/8 dic/)
+    expect(screen.getByLabelText("Check-out")).toHaveTextContent(/11 dic/)
+
+    await user.click(screen.getByLabelText("Check-in"))
+    expect(screen.getByRole("button", { name: "Mes anterior" })).toHaveAttribute("aria-disabled", "true")
+    expect(dia(3)).toBeDisabled() // antes de hoy (5/12)
+    expect(dia(5)).toBeEnabled()
+    await user.keyboard("{Escape}")
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
   })
 
   it("si se niega la ubicación muestra un mensaje y permite elegir ciudad", async () => {
@@ -65,7 +101,7 @@ describe("SearchBar", () => {
     })
     renderConApp(<SearchBar />)
     await user.selectOptions(screen.getByLabelText("Destino"), "ubicacion")
-    await user.click(screen.getByRole("button", { name: /buscar hoteles/i }))
+    await user.click(screen.getByRole("button", { name: /^buscar$/i }))
     const url = new URL("http://x" + screen.getByTestId("location").textContent)
     expect(url.searchParams.get("lat")).toBe("-31.5")
     expect(url.searchParams.get("lng")).toBe("-60.6")

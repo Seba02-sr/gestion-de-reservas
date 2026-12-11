@@ -3,16 +3,23 @@
 @use "../base/layout" as layout;
 
 .hero {
-  @apply relative w-full overflow-hidden flex items-center justify-center;
-  min-height: 75vh;
+  // Sin overflow-hidden: el calendario del buscador puede sobresalir por debajo del hero
+  @apply relative w-full flex items-center justify-center;
+  min-height: calc(75vh + #{$rarn-header-h});
+  // Se mete debajo del header sticky (transparente en la home) para que la foto llegue al borde superior
+  margin-top: -$rarn-header-h;
+  padding-top: $rarn-header-h;
 
-  &__slides { @apply absolute inset-0; z-index: 0; }
+  &__slides { @apply absolute inset-0 overflow-hidden; z-index: 0; }
   &__slide  { @apply absolute inset-0 transition-opacity duration-1000; opacity: 0; &.is-active { opacity: 1; } }
   &__image  { @apply block w-full h-full object-cover; }
 
   &__overlay {
     @apply absolute inset-0 pointer-events-none; z-index: 10;
-    background-image: linear-gradient(to bottom, rgba(0,0,0,.35), rgba(0,0,0,.30), rgba(0,0,0,.50));
+    // Más oscuro arriba para que se lea el header transparente
+    background-image:
+      linear-gradient(to bottom, rgba(15,23,42,.55), rgba(15,23,42,0) 180px),
+      linear-gradient(to bottom, rgba(0,0,0,.35), rgba(0,0,0,.30), rgba(0,0,0,.50));
   }
 
   &__container { @include layout.container(80rem); @apply relative text-center; z-index: 20; }

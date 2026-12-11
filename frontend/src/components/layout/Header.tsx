@@ -1,12 +1,27 @@
 import React, { useEffect, useRef, useState } from "react"
-import { Link, NavLink, useNavigate } from "react-router-dom"
+import { Link, NavLink, useLocation, useNavigate } from "react-router-dom"
 import { useAuth } from "../../context/auth"
+
+/** true cuando la página está scrolleada más de `umbral` px (el header pasa a barra flotante). */
+function useScrollMayorA(umbral: number): boolean {
+  const [mayor, setMayor] = useState(() => typeof window !== "undefined" && window.scrollY > umbral)
+  useEffect(() => {
+    const onScroll = () => setMayor(window.scrollY > umbral)
+    onScroll()
+    window.addEventListener("scroll", onScroll, { passive: true })
+    return () => window.removeEventListener("scroll", onScroll)
+  }, [umbral])
+  return mayor
+}
 
 const Header: React.FC = () => {
   const { user, signOut } = useAuth()
   const navigate = useNavigate()
   const [open, setOpen] = useState(false)
   const menuRef = useRef<HTMLDivElement>(null)
+  const flotante = useScrollMayorA(12)
+  // Solo la home tiene hero: arriba de todo el header se funde con la foto
+  const sobreHero = useLocation().pathname === "/" && !flotante
 
   useEffect(() => {
     const onClick = (e: MouseEvent) => {
@@ -19,13 +34,13 @@ const Header: React.FC = () => {
   }, [open])
 
   return (
-    <header className="header">
+    <header className={`header${flotante ? " header--flotante" : ""}${sobreHero ? " header--sobre-hero" : ""}`}>
       <div className="header__container">
         <div className="header__content">
           {/* Logo */}
           <div className="header__logo">
             <Link to="/" aria-label="Ir al inicio">
-              <img src="/ARN-logo.svg" alt="Reservas ARN" className="h-8 w-auto" />
+              <img src="/ARN-logo.svg" alt="Reservas ARN" />
             </Link>
           </div>
 

@@ -61,3 +61,24 @@ describe("utilidades", () => {
     expect(Object.keys(mal).sort()).toEqual(["cvc", "email", "fechaNacimiento", "fechaVencimiento", "idBanco", "numero"])
   })
 })
+
+describe("paginasVisibles", () => {
+  it("muestra primera, última y vecinas, con … en los saltos", async () => {
+    const { paginasVisibles } = await import("./paginacion")
+    expect(paginasVisibles(1, 1)).toEqual([1])
+    expect(paginasVisibles(1, 4)).toEqual([1, 2, 3, 4])
+    expect(paginasVisibles(5, 10)).toEqual([1, "…", 4, 5, 6, "…", 10])
+    expect(paginasVisibles(1, 10)).toEqual([1, 2, "…", 10])
+    expect(paginasVisibles(3, 10)).toEqual([1, 2, 3, 4, "…", 10]) // un "…" que tapa una sola página no se usa
+  })
+})
+
+describe("ciudadDeDomicilio", () => {
+  it("toma el tramo después de la última coma", async () => {
+    const { ciudadDeDomicilio } = await import("./ciudades")
+    expect(ciudadDeDomicilio("Av. Colón 400, Córdoba")).toBe("Córdoba")
+    expect(ciudadDeDomicilio("Honduras 4800, Palermo, CABA")).toBe("CABA")
+    expect(ciudadDeDomicilio("Sin coma")).toBeUndefined()
+    expect(ciudadDeDomicilio("Calle 1, ")).toBeUndefined()
+  })
+})

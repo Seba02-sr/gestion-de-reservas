@@ -1,0 +1,158 @@
+@use "../base/variables" as *;
+
+// Selector de fechas (DateRangePicker + react-day-picker sin su CSS por defecto)
+$cal-dia: 2.5rem; // 40px
+$cal-banda: #EEF2F7;
+
+.rarn-daterange {
+  position: relative;
+
+  &__campos { @apply grid grid-cols-2 gap-4; }
+
+  // El disparador se ve como un input, con el valor a la izquierda y sin el ícono nativo al costado
+  &__trigger {
+    @apply flex items-center text-left cursor-pointer;
+    span { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+    &.is-vacio { color: $rarn-color-gray-text-placeholder; }
+    &.is-activo { border-color: transparent; box-shadow: 0 0 0 2px $rarn-color-focus-ring; }
+  }
+
+  &__popover {
+    position: absolute;
+    top: calc(100% + 0.5rem);
+    left: 0;
+    z-index: 50;
+    width: max-content; // si no, toma el ancho de los dos campos y los meses se apilan
+    max-width: calc(100vw - 2rem);
+    padding: 1rem 1.25rem 0.75rem;
+    background: $rarn-color-gray-card;
+    border: 1px solid $rarn-color-gray-border;
+    border-radius: 1rem;
+    box-shadow: 0 24px 48px -16px rgba(15, 23, 42, 0.28);
+    text-align: left;
+    animation: rarn-daterange-in 0.16s ease-out;
+  }
+  &--compacto &__popover { right: 0; width: auto; display: flex; flex-direction: column; align-items: center; }
+  &--compacto &__pie { align-self: stretch; }
+
+  &__pie {
+    @apply flex flex-wrap items-center justify-between gap-3 pt-3 mt-2;
+    border-top: 1px solid $rarn-color-gray-border;
+  }
+  &__resumen { font-size: 0.875rem; color: $rarn-color-gray-text-secondary; }
+  &__acciones { @apply flex items-center gap-2; }
+  &__borrar {
+    @apply px-3 py-1.5 rounded-full text-sm font-medium underline;
+    color: $rarn-color-text-primary;
+    &:disabled { opacity: 0.4; cursor: not-allowed; }
+  }
+  &__listo {
+    @apply px-4 py-1.5 rounded-full text-sm font-semibold;
+    background: $rarn-color-primary;
+    color: $rarn-color-text-inverse;
+    &:hover { background: $rarn-color-accent-600; }
+  }
+}
+
+@keyframes rarn-daterange-in {
+  from { opacity: 0; transform: translateY(-4px); }
+  to { opacity: 1; transform: none; }
+}
+
+.rarn-cal {
+  position: relative;
+
+  &__meses { @apply flex flex-wrap gap-8; }
+
+  &__titulo {
+    @apply flex items-center justify-center;
+    height: $cal-dia;
+    margin-bottom: 0.25rem;
+  }
+  &__titulo-texto {
+    font-weight: 600;
+    font-size: 0.95rem;
+    color: $rarn-color-text-primary;
+    &::first-letter { text-transform: uppercase; }
+  }
+
+  // Flechas en los extremos, a la altura del título
+  &__nav {
+    @apply absolute inset-x-0 top-0 flex items-center justify-between pointer-events-none;
+    height: $cal-dia;
+  }
+  &__nav-btn {
+    @apply inline-flex items-center justify-center rounded-full pointer-events-auto;
+    width: 2rem;
+    height: 2rem;
+    color: $rarn-color-text-primary;
+    &:hover:not(:disabled) { background: $rarn-color-gray-hover; }
+    &:disabled, &[aria-disabled="true"] { opacity: 0.3; cursor: not-allowed; }
+    &:focus-visible { outline: 2px solid $rarn-color-focus-ring; outline-offset: 2px; }
+  }
+  &__chevron { width: 1rem; height: 1rem; fill: currentColor; }
+
+  &__grilla { border-collapse: collapse; }
+  &__dow {
+    width: $cal-dia;
+    height: 2rem;
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    color: $rarn-color-gray-text-muted;
+  }
+
+  &__celda {
+    width: $cal-dia;
+    height: $cal-dia;
+    padding: 1px 0;
+    text-align: center;
+
+    // Banda del rango: celdas intermedias completas, inicio y fin a medias
+    &.is-en-rango { background: $cal-banda; }
+    &.is-inicio.con-rango { background: linear-gradient(to right, transparent 50%, $cal-banda 50%); }
+    &.is-fin:not(.is-inicio) { background: linear-gradient(to left, transparent 50%, $cal-banda 50%); }
+    &.is-en-rango:first-child, &.is-fin:first-child { border-radius: 999px 0 0 999px; }
+    &.is-en-rango:last-child, &.is-inicio.con-rango:last-child { border-radius: 0 999px 999px 0; }
+  }
+
+  &__dia {
+    position: relative;
+    width: $cal-dia;
+    height: $cal-dia;
+    border-radius: 999px;
+    font-size: 0.875rem;
+    color: $rarn-color-text-primary;
+    transition: background-color 0.12s ease, color 0.12s ease;
+
+    &:hover:not(:disabled) { background: $rarn-color-gray-hover; box-shadow: inset 0 0 0 1px $rarn-color-gray-border-strong; }
+    &:focus-visible { outline: 2px solid $rarn-color-focus-ring; outline-offset: 1px; }
+    &:disabled { color: $rarn-color-gray-border-strong; text-decoration: line-through; cursor: not-allowed; }
+  }
+
+  // Hoy: punto debajo del número
+  .is-hoy &__dia::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    bottom: 6px;
+    width: 4px;
+    height: 4px;
+    border-radius: 999px;
+    background: currentColor;
+    transform: translateX(-50%);
+  }
+
+  // Más específico que el :hover del día, para que el fin del rango (también el de la vista previa) se vea marcado
+  &__celda.is-inicio &__dia,
+  &__celda.is-fin &__dia {
+    background: $rarn-color-primary;
+    color: $rarn-color-text-inverse;
+    font-weight: 600;
+    box-shadow: none;
+  }
+  .is-oculto { visibility: hidden; }
+}
+
+// En el buscador del hero los dos campos de fecha ocupan dos columnas
+.searchbar__grid .rarn-daterange { @apply md:col-span-2; }
