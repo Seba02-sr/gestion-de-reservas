@@ -14,26 +14,23 @@ function HotelCardBase({ hotel, onVerDetalles }: HotelCardProps) {
     <article className="rarn-hotel-card" role="region" aria-label={`Hotel destacado: ${hotel.nombre}`}>
       {/* Media */}
       <div className="rarn-hotel-card__media">
-        <img src={hotel.imagen || "/placeholder.svg"} alt={hotel.nombre} loading="lazy" decoding="async" />
-        <div className="rarn-hotel-card__overlay">
-          <span className="rarn-typography-h5">{hotel.nombre}</span>
-        </div>
+        <img src={hotel.imagen || "/placeholder.svg"} alt="" loading="lazy" decoding="async" />
         {/* Rating en esquina */}
-        <div className="rarn-hotel-card__rating-badge" aria-label={`Calificación ${hotel.rating}`}>
+        <div className="rarn-hotel-card__rating-badge" aria-label={`${hotel.rating} estrellas`}>
           <StarIcon className="icon" />
-          <span className="rarn-typography-span">{hotel.rating}</span>
+          <span>{hotel.rating}</span>
         </div>
       </div>
 
       {/* Body */}
       <div className="rarn-hotel-card__body">
         {/* Título */}
-        <h3 className="rarn-typography-h4 rarn-hotel-card__title">{hotel.nombre}</h3>
+        <h3 className="rarn-hotel-card__title" title={hotel.nombre}>{hotel.nombre}</h3>
 
         {/* Ubicación */}
         <div className="rarn-hotel-card__location">
           <MapPinIcon className="icon" />
-          <span className="rarn-typography-span">{hotel.ubicacion}</span>
+          <span title={hotel.ubicacion}>{hotel.ubicacion}</span>
         </div>
 
         {/* Footer: precio + botón */}
@@ -41,14 +38,14 @@ function HotelCardBase({ hotel, onVerDetalles }: HotelCardProps) {
           <div className="rarn-hotel-card__price">
             {hotel.precio !== undefined ? (
               <>
-                <span className="rarn-typography-span muted">Desde</span>
+                <span className="muted">Desde</span>
                 <div className="rarn-hotel-card__price-stack">
-                  <span className="rarn-typography-h4 price-value">{formatCurrencyARS(hotel.precio)}</span>
-                  <span className="rarn-typography-span muted">por noche</span>
+                  <span className="price-value">{formatCurrencyARS(hotel.precio)}</span>
+                  <span className="muted">por noche</span>
                 </div>
               </>
             ) : (
-              <span className="rarn-typography-span muted">Consultá disponibilidad</span>
+              <span className="muted">Consultá disponibilidad</span>
             )}
           </div>
 
@@ -57,7 +54,7 @@ function HotelCardBase({ hotel, onVerDetalles }: HotelCardProps) {
             className="rarn-hotel-card__button"
             onClick={() => onVerDetalles?.(hotel.id)}
           >
-            Ver detalles
+            Ver habitaciones
           </button>
         </div>
       </div>

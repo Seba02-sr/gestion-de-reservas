@@ -13,7 +13,12 @@ import { imagenDeHotel } from "../../util/hotelImage"
 const CANTIDAD = 6
 
 async function cargarDestacados(signal: AbortSignal): Promise<Hotel[]> {
-  const hoteles = (await listarHotelesAbiertos(signal)).slice(0, CANTIDAD)
+  // Destacados = los de más estrellas (a igual categoría, el orden de alta)
+  const hoteles = (await listarHotelesAbiertos(signal))
+    .map((h, i) => ({ h, i }))
+    .sort((a, b) => b.h.categoria - a.h.categoria || a.i - b.i)
+    .slice(0, CANTIDAD)
+    .map(({ h }) => h)
 
   // Precio "desde": mínimo precioNoche por hotel entre las habitaciones replicadas en reservas-svc.
   // Si esa consulta falla, igual se muestran los hoteles (sin precio).
