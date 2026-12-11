@@ -41,3 +41,32 @@ export function formatFecha(iso?: string | null): string {
   const [y, m, d] = iso.slice(0, 10).split("-");
   return `${d}/${m}/${y}`;
 }
+
+/** Date local (medianoche) -> YYYY-MM-DD */
+export function isoDeFecha(d: Date): string {
+  const mm = String(d.getMonth() + 1).padStart(2, "0");
+  const dd = String(d.getDate()).padStart(2, "0");
+  return `${d.getFullYear()}-${mm}-${dd}`;
+}
+
+/** YYYY-MM-DD -> Date local a medianoche (sin corrimiento por zona horaria). */
+export function fechaDeIso(iso: string): Date {
+  const [y, m, d] = iso.split("-").map(Number);
+  return new Date(y, m - 1, d);
+}
+
+
+/** 2026-12-10 -> "jue 10 dic" */
+export function formatFechaCorta(iso?: string | null): string {
+  if (!iso) return "";
+  return new Intl.DateTimeFormat("es-AR", { weekday: "short", day: "numeric", month: "short" })
+    .format(fechaDeIso(iso))
+    .replace(/[.,]/g, "");
+}
+
+/** 2026-12-10 -> "jueves, 10 de diciembre de 2026" (para lectores de pantalla) */
+export function formatFechaLarga(iso: string): string {
+  return new Intl.DateTimeFormat("es-AR", { weekday: "long", day: "numeric", month: "long", year: "numeric" }).format(
+    fechaDeIso(iso)
+  );
+}

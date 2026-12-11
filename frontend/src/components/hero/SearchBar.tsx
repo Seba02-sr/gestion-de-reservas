@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { MapPinIcon, CalendarIcon, UserGroupIcon, MagnifyingGlassIcon } from "@heroicons/react/24/outline";
+import { MapPinIcon, UserGroupIcon, MagnifyingGlassIcon } from "@heroicons/react/24/outline";
 import Button from "../ui/Button";
-import { Field, InputIcon, SelectIcon } from "../ui/Field";
+import { Field, SelectIcon } from "../ui/Field";
+import DateRangePicker from "../ui/DateRangePicker";
 import { todayISO, isPastDate, isInvalidCheckOut } from "../../util/date";
 import { CIUDADES, RADIO_DEFAULT_KM } from "../../util/ciudades";
 
@@ -92,7 +93,7 @@ export default function SearchBar() {
             value={destino}
             onChange={(e) => onDestino(e.target.value)}
           >
-            <option value={CUALQUIERA}>Cualquier lugar</option>
+            <option value={CUALQUIERA}>Buscá tu destino</option>
             {CIUDADES.map((c) => (
               <option key={c.id} value={c.id}>
                 {c.nombre}
@@ -104,29 +105,16 @@ export default function SearchBar() {
           {esperandoUbicacion && <p className="rarn-form__hint">Obteniendo tu ubicación...</p>}
         </Field>
 
-        <Field label="Check-in" htmlFor="checkin">
-          <InputIcon
-            id="checkin"
-            icon={<CalendarIcon className="rarn-input-icon__svg h-5 w-5" />}
-            type="date"
-            min={today}
-            value={checkIn}
-            onChange={(e) => setCheckIn(e.target.value)}
-          />
-          {errors.checkIn && <p className="rarn-form-error">{errors.checkIn}</p>}
-        </Field>
-
-        <Field label="Check-out" htmlFor="checkout">
-          <InputIcon
-            id="checkout"
-            icon={<CalendarIcon className="rarn-input-icon__svg h-5 w-5" />}
-            type="date"
-            min={checkIn || today}
-            value={checkOut}
-            onChange={(e) => setCheckOut(e.target.value)}
-          />
-          {errors.checkOut && <p className="rarn-form-error">{errors.checkOut}</p>}
-        </Field>
+        <DateRangePicker
+          checkIn={checkIn}
+          checkOut={checkOut}
+          min={today}
+          errores={errors}
+          onChange={(ci, co) => {
+            setCheckIn(ci);
+            setCheckOut(co);
+          }}
+        />
 
         <Field label="Huéspedes" htmlFor="huespedes">
           <SelectIcon
@@ -171,7 +159,7 @@ export default function SearchBar() {
           type="submit"
           disabled={!!Object.keys(errors).length || esperandoUbicacion}
         >
-          Buscar Hoteles
+          Buscar
         </Button>
       </div>
     </form>
